@@ -10,8 +10,8 @@ Control an Android phone from a computer over Wi-Fi. `phonectl.py` opens apps on
 ## Install
 
 ```bash
-git clone <repo-url> thermal_testing
-cd thermal_testing
+git clone <repo-url> androi_phone_wireless_control
+cd androi_phone_wireless_control
 uv sync
 ```
 
@@ -24,11 +24,16 @@ python3 -m venv .venv
 
 If you install with pip, run the commands below with `.venv/bin/python phonectl.py ...` instead of `uv run python phonectl.py ...`.
 
-## Set up the phone (once)
+## Set up the phone
 
-1. Open **Settings → About phone** and tap **Build number** 7 times. This turns on **Developer options**.
-2. Go to **Settings → Developer options → Wireless debugging** and turn it on.
-3. Tap **Pair device with pairing code**. The phone shows an IP address with a port and a 6-digit code. Pair the computer with them:
+1. Go to **Settings → Developer options → Wireless debugging** and turn it on. If **Developer options** can't be found, go to **Settings → About phone** and tap **Build number** 7 times. This turns on **Developer options**. Note, turning on developer options only needs to be done once.
+2. Tap **Pair device with pairing code**. The phone shows an IP address with a pairing port, and a 6-digit code. Pair the computer with them:
+
+   ```bash
+   uv run python phonectl.py pair <ip>:<pairing-port> <code>
+   ```
+
+   For example:
 
    ```bash
    uv run python phonectl.py pair 192.168.1.50:37123 123456
@@ -38,14 +43,27 @@ You only need to pair once per computer.
 
 ## Connect
 
-The main **Wireless debugging** screen shows an IP address and port. This port is different from the pairing port. Connect with:
+The main **Wireless debugging** screen shows an IP address and port. The IP address is the same as in the pairing step, but the port is different. Connect with:
 
 ```bash
-uv run python phonectl.py connect 192.168.1.50:41234
+uv run python phonectl.py connect <ip>:<port>
 uv run python phonectl.py devices      # check the phone is listed
 ```
 
+For example:
+
+```bash
+uv run python phonectl.py connect 192.168.1.50:41234
+uv run python phonectl.py devices
+```
+
 The port can change when the phone restarts or Wi-Fi reconnects. If that happens, run `connect` again with the new port.
+
+If more than one device is connected, put `--serial <ip>:<port>` before the command:
+
+```bash
+uv run python phonectl.py --serial 192.168.1.50:41234 run thermal_imager
+```
 
 The first time a command controls the phone, `uiautomator2` installs a small helper app on it. Accept the prompt if one appears.
 
@@ -94,15 +112,6 @@ Options:
 
 To list apps and their routines, run `uv run python phonectl.py routines`.
 
-### Adding a routine for another app
-
-Each app has its own module in `apps/`, and photos are saved under `photos/<app name>/`. To add an app:
-
-1. Copy `apps/thermal_imager.py` to `apps/<name>.py`.
-2. Update `NAME`, `TITLE`, `PACKAGE` and `PHOTO_DIR`, and change the control IDs to the ones you found with `dump`.
-3. Edit its routines and the `ROUTINES` dict. The first entry is the default. The shared scheduling helpers `repeat` and `stop_on_eof` are in `device.py`.
-4. Add the module to `APPS` in `apps/__init__.py`.
-
 ## Take a picture with any app
 
 For an app without a routine, use `shoot` and tell it which button to tap.
@@ -150,11 +159,14 @@ Other options:
 - `--outdir DIR`: save photos in `DIR/<package>/` instead of `photos/<package>/`.
 - `--no-pull`: take the picture but don't copy it to the computer.
 
-If more than one device is connected, put `--serial <ip:port>` before the command:
+## Add a routine for another app
 
-```bash
-uv run python phonectl.py --serial 192.168.1.50:41234 shoot com.example.cam --xy 540,2000
-```
+Each app has its own module in `apps/`, and photos are saved under `photos/<app name>/`. To add an app:
+
+1. Copy `apps/thermal_imager.py` to `apps/<name>.py`.
+2. Update `NAME`, `TITLE`, `PACKAGE` and `PHOTO_DIR`, and change the control IDs to the ones you found with `dump` (see [Find the shutter button](#2-find-the-shutter-button)).
+3. Edit its routines and the `ROUTINES` dict. The first entry is the default. The shared scheduling helpers `repeat` and `stop_on_eof` are in `device.py`.
+4. Add the module to `APPS` in `apps/__init__.py`.
 
 ## Project layout
 
