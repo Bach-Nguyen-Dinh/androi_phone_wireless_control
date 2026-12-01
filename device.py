@@ -54,8 +54,14 @@ def tap(d, text=None, desc=None, id=None, xy=None, timeout=10):
     el.click()
 
 
+PHOTO_PATTERNS = ("*.jpg", "*.jpeg", "*.JPG", "*.JPEG")
+
+
 def latest_photo(d, photo_dir="/sdcard/DCIM/*"):
-    out = d.shell(f"ls -t {photo_dir}/* 2>/dev/null | head -1").output.strip()
+    """Newest JPEG in photo_dir. Only JPEGs count, so a video the app is still recording
+    (always the newest file while it grows) can't hide a new photo."""
+    globs = " ".join(f"{photo_dir}/{p}" for p in PHOTO_PATTERNS)  # unmatched ones only print to stderr
+    out = d.shell(f"ls -t {globs} 2>/dev/null | head -1").output.strip()
     return out or None
 
 
